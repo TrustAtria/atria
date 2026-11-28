@@ -7,7 +7,7 @@
 #   sandbox/register-key.sh          # register the shipped sandbox API key
 #   # sandbox/proxy-cert.pem + sandbox/proxy-key.pem: your Atria Agent Gateway cert from
 #   # https://dash.trustatria.com (hostnames localhost, 127.0.0.1;
-#   # destination sandbox.trustatria.com) — see README.md
+#   # destination sandbox.trustatria.com) — see untrack.md
 #   docker build -t trustatria/sandbox sandbox/
 #   docker run -it --rm trustatria/sandbox
 #
@@ -38,7 +38,7 @@ RUN apt-get update \
  && dpkg -s atria-proxy | sed -n 's/^Version: /installed atria-proxy /p'
 
 WORKDIR /opt/abc
-# .dockerignore keeps Dockerfile/README.md/demo.tape/demo.webm out of the
+# .dockerignore keeps Dockerfile/untrack.md/demo.tape/demo.webm out of the
 # image entirely — excluded before the layer exists, not deleted after
 # (a later `rm` still leaves a file recoverable from an earlier layer).
 COPY . /opt/abc/

@@ -3,7 +3,7 @@
 **This is a generated copy.** The primary source is `trust-atria-srv/eval/abc/`
 (private repo) — `sb.sh` mirrors its runtime scripts here one direction. A
 hand-edit here is overwritten by the next mirror run; send changes to the
-source instead. `Dockerfile`, `README.md` and `.dockerignore` are the
+source instead. `Dockerfile`, `untrack.md` and `.dockerignore` are the
 exceptions, kept hand-maintained on this side because the two build
 contexts genuinely differ (this one is self-contained; the source one
 reaches a sibling `packages/`).
