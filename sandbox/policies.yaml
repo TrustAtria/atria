@@ -1,15 +1,17 @@
 # The boundary's whole configuration, for the sandbox.md walkthrough. Keyed
-# by agent id, which is the subject of the agent's certificate. An agent
-# with no entry is denied everything — there is no implicit allow and no
-# `deny` verb; "DELETE is blocked" is said by not listing it.
+# by host, the request's destination: the default route's,
+# sandbox.trustatria.com (ATRIA_UPSTREAM_URL in env). Its rules hold every
+# verified bot that reaches it. A host with no entry is denied everything —
+# there is no implicit allow and no `deny` verb; "DELETE is blocked" is said
+# by not listing it.
 #
 # Apply an edit with no restart:  curl -X POST http://127.0.0.1:8081/admin/policy/reload
 # A document that fails to parse is refused and the loaded policy stays.
 
 agents:
 
-  # a.sh registers as this id (override with ABC_AGENT_ID).
-  abc-agent:
+  # Where a.sh's bot (abc-agent, ABC_AGENT_ID) is routed by default.
+  sandbox.trustatria.com:
     allowed_endpoints:
       - method: POST
         path: /mock-login
