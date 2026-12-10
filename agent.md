@@ -71,7 +71,7 @@ Response (`201`):
 
 ```json
 {
-  "agent_id": "billing-bot",
+  "agent_id": "billing-bot@acme.com",
   "serial": "5f3a…",
   "certificate_pem": "-----BEGIN CERTIFICATE-----\n…",
   "private_key_pem": "-----BEGIN PRIVATE KEY-----\n…",   // only when you sent no CSR
@@ -85,7 +85,11 @@ Response (`201`):
   `/session` again before `not_after`; there is no refresh token.
 - The certificate's subject carries three things, all set by the issuer,
   none of which you can change:
-  - `CN=<agent_id>` — your identity, the key the policy is written against;
+  - `CN=<agent_id>` — your identity, a principal name `<bot>@<domain>`:
+    the name your owner registered, `@` the domain of their sign-in email
+    (`billing-bot` registered by `alice@acme.com` is `billing-bot@acme.com`).
+    It is what every audit line calls you, and a proxy refuses a bot
+    certificate without one;
   - `atria-key:<id>` — which API key minted it, so a request traces back to
     an account;
   - `atria-scope:<set>` — the **destination scope set**: the host matchers
@@ -143,6 +147,58 @@ request.
 
 The proxy forwards your verified `agent_id` to the backend as
 `x-atria-agent-id`; any such header you send yourself is dropped.
+
+### The policy: what the operator allows
+
+The rules are one YAML file on the gateway host,
+**`/etc/atria/policies.yaml`**. The `.deb` and `.rpm` install it there,
+and `ATRIA_POLICY_FILE` in `/etc/atria/atria-proxy.env` points to it. An
+operator can instead pull the policy from the dashboard. The operator owns
+the file and you never see it, so ask them what it grants.
+
+- **It is keyed by host, not by bot.** Each entry is a destination host:
+  the default route's, or the host you name in `TA-Proxy-Pass` (§4). A
+  `"*"` entry covers every host that has no entry of its own. The top-level
+  key is called `agents:`, but the entries under it are hosts. One entry's
+  rules apply to every verified bot that reaches that host. A host with no
+  entry and no `"*"` is denied everything, with `NO_POLICY_FOR_HOST`.
+- **Checks run in this order, and the first failure wins:**
+  1. `allowed_endpoints`: the method and path must be listed. Anything not
+     listed is refused with `ENDPOINT_NOT_ALLOWED`. There is no implicit
+     allow and no `deny` verb.
+  2. `reject_keywords`: a listed word in the query or the body is refused
+     with `KEYWORD_NOT_ALLOWED`.
+  3. `max_transaction_value`: every `transaction_value` in the JSON body,
+     at any depth, must be a number no higher than the ceiling. A higher
+     value is refused with `TRANSACTION_VALUE_EXCEEDS_LIMIT`, and one that
+     isn't a number with `TRANSACTION_VALUE_NOT_NUMERIC`. A body that
+     doesn't parse is refused with `PAYLOAD_UNREADABLE`, never skipped.
+  4. `value_guard`: any field whose name contains value, amount, sum or
+     total is converted to the guard's currency, then checked against its
+     limits. A value outside them is refused with `VALUE_LIMIT_EXCEEDED`
+     or `VALUE_BELOW_MINIMUM`. The guard can also set daily caps, refused
+     with `DAILY_TX_LIMIT_EXCEEDED` or `DAILY_VALUE_LIMIT_EXCEEDED`.
+  5. `rate_limit_per_minute`: counted per bot, per host. Over the limit, the
+     proxy answers `429 RATE_LIMIT_EXCEEDED`. The rate limit is counted
+     last, so a request refused for another reason doesn't use up your
+     budget.
+- **The operator can change it while the proxy runs.** The proxy reloads it
+  with no restart and refuses a bad edit, so the previous policy keeps
+  enforcing. The same call can therefore be allowed one minute and refused
+  the next.
+
+An entry looks like this
+([`sandbox/policies.yaml`](sandbox/policies.yaml) is a complete one):
+
+```yaml
+agents:
+  api.example.com:              # the destination host
+    allowed_endpoints:
+      - method: POST
+        path: /api/v1/orders
+    max_transaction_value: 1000.0
+    rate_limit_per_minute: 120
+```
 
 ## 4. Route to a specific backend (optional)
 

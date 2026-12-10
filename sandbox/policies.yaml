@@ -10,7 +10,7 @@
 
 agents:
 
-  # Where a.sh's bot (abc-agent, ABC_AGENT_ID) is routed by default.
+  # Where a.sh's bot (abc-agent@trustatria.com, ABC_AGENT_ID) is routed by default.
   sandbox.trustatria.com:
     allowed_endpoints:
       - method: POST

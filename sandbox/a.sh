@@ -5,7 +5,9 @@ cd "$(dirname "$(readlink -f "$0")")"
 . ./lib.sh
 : "${ABC_FAILED:=0}"
 
-AGENT_ID=${ABC_AGENT_ID:-abc-agent}
+# A bot is <bot>@<owner's email domain> (principal-names.md); the shipped
+# key belongs to sandbox@trustatria.com.
+AGENT_ID=${ABC_AGENT_ID:-abc-agent@trustatria.com}
 
 step "A1  pin the CA the proxy trusts"
 say "Everything Atria signs chains to one certificate. It ships in the"
@@ -37,6 +39,7 @@ else
   ta_call POST "$ABC_CLOUD/register" "{\"agent_id\":\"$AGENT_ID\"}"
   if [ "$ABC_STATUS" = 201 ] || [ "$ABC_STATUS" = 200 ]; then
     jget "$ABC_STATE/body" .api_key >"$ABC_STATE/api-key"
+    AGENT_ID=$(jget "$ABC_STATE/body" .agent_id)   # the name it was given
     ok "api_key issued for $AGENT_ID"
   else
     bad "POST /register returned $ABC_STATUS ${ABC_ERROR}"; exit 1

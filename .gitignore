@@ -26,3 +26,4 @@ __pycache__/
 .env
 # the IDE's own files
 .idea/
+logs/
